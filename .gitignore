@@ -1,0 +1,37 @@
+# Datasets and large artifacts
+/data/
+/datasets/
+/KARMA_data/
+/detections/
+/embeddings/
+/cache/
+/checkpoints/
+/experiments_outputs/
+/results/
+/runs/
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.npy
+*.npz
+*.zip
+*.tar
+*.tar.gz
+*.mp4
+*.avi
+# Environments and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+.venv/
+venv/
+diffmot_env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store

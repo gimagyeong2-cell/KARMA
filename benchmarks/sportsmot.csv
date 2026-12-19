@@ -1,0 +1,5 @@
+model,mean_px,seed_spread_px
+DiffMOT,25.53,0.66
+No Anchor,23.50,0.08
+Kalman-CV,22.98,0.11
+KARMA,22.92,0.06

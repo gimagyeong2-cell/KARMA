@@ -52,6 +52,7 @@ The network predicts a normalized correction to the Kalman–OU forecast. The co
 | [evaluate.py](evaluate.py) | Standalone scoring of CPU anchors or a trained GPU checkpoint |
 | [results_final](results_final/) | Configuration, per-seed histories, held-out metrics and summary CSV |
 | [notebooks](notebooks/) | Original experiment workflows with outputs stripped |
+| [DiffMOT tracking baseline](baselines/diffmot_colab/) | Colab setup, TrackEval script and scores for 45 videos (HOTA 77.409, IDF1 79.286). These scores apply only to the original tracker. |
 | [analysis](analysis/) | Earlier detector gap study on the original tracker |
 | [scripts](scripts/) | Verification, plotting and exploratory code |
 | [figures](figures/) | PNG, PDF and LaTeX report assets |

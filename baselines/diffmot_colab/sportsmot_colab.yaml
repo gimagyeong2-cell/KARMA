@@ -1,0 +1,28 @@
+eps: 0.001
+eval_mode: true
+lr: 0.0001
+data_dir: null  # Unused during evaluation with the notebook patch
+diffnet: HMINet
+interval: 5
+augment: true
+encoder_dim: 256
+tf_layer: 3
+epochs: 1200
+batch_size: 2048
+seed: 123
+eval_every: 20
+gpus:
+- 0
+eval_at: 1200
+det_dir: /content/KARMA_data/detections/SportsMOT/detections_yolox_x/val
+info_dir: /content/KARMA_data/datasets/val/val
+reid_dir: /content/KARMA_data/embeddings/SportsMOT/embeddings_yolox_x
+save_dir: /content/KARMA_data/results/sportsmot_yolox_x
+eval_expname: sportsmot_colab
+high_thres: 0.6
+low_thres: 0.4
+w_assoc_emb: 2.0
+aw_param: 1.2
+preprocess_workers: 2
+device: cuda
+eval_device: None

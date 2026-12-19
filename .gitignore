@@ -40,3 +40,7 @@ __pycache__/
 /karma_data/
 /DiffMOT/
 /results_final_test/
+
+/scripts/fig*.png
+/scripts/fig*.pdf
+/scripts/figures_and_table.tex

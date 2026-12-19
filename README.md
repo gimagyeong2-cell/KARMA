@@ -42,29 +42,89 @@ This standard-library check reads all twelve held-out evaluation files and check
 
 [Full table including untrained anchors](results_final/results.csv) · [Configuration](results_final/cfg.json) · [Training log](logs/final_v2.log) · [Report figures and LaTeX](figures/)
 
-## Run the experiment
+## Method and repository guide
 
-The team implementation is [karma_final.py](karma_final.py). It imports D2MP, History_motion_embedding and HMINet from [DiffMOT](https://github.com/Kroery/DiffMOT/tree/eada72e74e54c153b30674d277b97882edc568b8). The team code fits the OU parameters, constructs anchors, trains normalized residuals with a gap-weighted GIoU term and evaluates the four variants. See the [design notes](docs/설계설명서_KARMA.pdf).
+The network predicts a normalized correction to the Kalman–OU forecast. The correction is rescaled at each gap using training-set displacement statistics. Each example uses six observations and a target 1–16 frames ahead. The Kalman state also accumulates earlier observations in the continuous track.
 
-Use Linux with a CUDA-enabled PyTorch environment. The requirements list direct dependencies, not a frozen environment. Install Nanum fonts for Korean plots. Obtain the [prepared SportsMOT archive](https://drive.google.com/file/d/1IaBGWzX_ForiXNqPBpUEg8QgTVO2imzX/view?usp=drivesdk) with authorized access. Keep the data private. Place KARMA_colab_data.zip at the repository root. Run from a fresh working directory because the program resumes existing runs and reuses cached validation files.
+| Path | Purpose |
+|---|---|
+| [karma_final.py](karma_final.py) | Team implementation of anchors, masked examples, gap conditioning, residual training and weighted GIoU |
+| [evaluate.py](evaluate.py) | Standalone scoring of CPU anchors or a trained GPU checkpoint |
+| [results_final](results_final/) | Configuration, per-seed histories, held-out metrics and summary CSV |
+| [notebooks](notebooks/) | Original experiment workflows with outputs stripped |
+| [analysis](analysis/) | Earlier detector gap study on the original tracker |
+| [scripts](scripts/) | Verification, plotting and exploratory code |
+| [figures](figures/) | PNG, PDF and LaTeX report assets |
+
+## Environment
+
+The original RunPod notebook records Python 3.12.3 and an NVIDIA RTX A5000 (24,564 MiB). The exact training package and CUDA versions were not recorded. [requirements.txt](requirements.txt) lists dependencies. The separate [CPU requirements](requirements-cpu.txt) record the NumPy and Matplotlib versions used to check the evaluation and plotting tools.
+
+From the repository root, run the following in a fresh Python environment. No credentials or dataset are needed for these checks.
+
+```bash
+python3 -m pip install -r requirements-cpu.txt
+python3 -m unittest discover -s tests
+python3 -m zipfile -c /tmp/karma-plots.zip results_final
+MPLBACKEND=Agg python3 scripts/make_figures.py /tmp/karma-plots.zip
+```
+
+The synthetic test checks three untrained predictors on a stationary player. Plotting writes four figures and a LaTeX file beside the script. Font substitution may affect layout.
+
+## Held-out data
+
+Use the official [SportsMOT](https://github.com/MCG-NJU/SportsMOT) annotations under their terms or obtain the prepared archive from the team through the course submission. Data and model files are distributed separately. For evaluation alone, place the official validation annotations under `karma_data/gt/val/<sequence>/gt/gt.txt`. Training also needs the corresponding train directory.
+
+From the repository root, if using the course archive, run `unzip KARMA_colab_data.zip -d karma_data`. One held-out file is `karma_data/gt/val/v_00HRwkvvjtQ_c001/gt/gt.txt`. The program masks future observations in continuous tracks and scores only valid targets. It averages the 16 horizon means equally.
+
+### CPU baseline without weights
+
+```bash
+python3 evaluate.py --anchor-only --model ou --sequence v_00HRwkvvjtQ_c001
+python3 evaluate.py --anchor-only --model ou
+```
+
+Expected mean center errors are 23.948 px for the example and 28.803 px across 289,285 validation samples. These are uncorrected Kalman–OU predictions.
+
+### Evaluate trained models without retraining
+
+Use a separate Linux environment with CUDA-enabled PyTorch. Install the dependencies and the exact upstream revision used in the experiment. Unpack the trusted course checkpoint archive under checkpoints, preserving the results_final directory.
 
 ```bash
 python3 -m pip install -r requirements.txt
+git clone https://github.com/Kroery/DiffMOT.git DiffMOT
+git -C DiffMOT checkout eada72e74e54c153b30674d277b97882edc568b8
+unzip KARMA_results_final_models.zip 'results_final/*/best.pt' -d checkpoints
+python3 evaluate.py --model ou --seed 0 --checkpoint checkpoints/results_final/seed0/ou/best.pt --sequence v_00HRwkvvjtQ_c001
+python3 evaluate.py --model ou --seed 0 --checkpoint checkpoints/results_final/seed0/ou/best.pt
+```
+
+Choose matching model and checkpoint directories (ou, cv, none, diffmot) and seed (0, 1, 2). Repeat for all three seeds to compare with the table. Use --batch-size 512 if memory is limited. Checkpoint inference requires CUDA and was not rerun during repository preparation.
+
+## Training
+
+After GPU setup, use a fresh working directory to avoid cached scores in the published results. Install Nanum fonts for Korean plots.
+
+```bash
 mkdir run
 cp karma_final.py run/
 cd run
-git clone https://github.com/Kroery/DiffMOT.git
-git -C DiffMOT checkout eada72e74e54c153b30674d277b97882edc568b8
-unzip ../KARMA_colab_data.zip -d karma_data
+ln -s ../DiffMOT DiffMOT
+ln -s ../karma_data karma_data
 python3 karma_final.py --quick
 python3 karma_final.py
 ```
 
-Quick mode checks the pipeline on reduced settings. The full run trains 500 epochs per model with seeds 0, 1 and 2. It writes results under run/results_final. The [trained weights archive](https://drive.google.com/file/d/1bwqKb1kM-eWVjQExVAnWONoomUABjtUn/view?usp=drivesdk) is stored separately. Drive access is independent of GitHub permissions.
+Quick mode checks the pipeline. Full training uses 500 epochs, batch size 2048, learning rate 0.0001, loss weight 1.43164086 and gap weight coefficient 2. Outputs go to run/results_final.
 
-## Additional materials
+## Qualitative examples
 
-- [Final notebook](notebooks/KARMA_Final.ipynb) assumes a RunPod-style /workspace directory. [Baseline notebook](notebooks/DiffMOT_Baseline.ipynb) uses Colab. Saved outputs and runtime metadata have been stripped.
-- [Detection gap analysis](analysis/gap_analysis/) covers the original tracker. Its ID statistics do not measure KARMA.
-- To regenerate figures, place the [results ZIP](https://drive.google.com/file/d/1RalO6xSS6weQPpgqHlFHwTF8uR8-x-tu/view?usp=drivesdk) beside [make_figures.py](scripts/make_figures.py) and [examples.json](scripts/examples.json), then run `python3 make_figures.py KARMA_results_final.zip` there.
-- [Earlier experiment plan](docs/experiment-plan.md) · [Collaboration workflow](docs/workflow.md) · [Original notes](docs/notes.txt)
+![Held-out trajectory forecasts](figures/fig4_qualitative.png)
+
+Compare each trajectory endpoint with the target star. The middle panel shows an example where DiffMOT is closer. The last panel illustrates a large error across methods.
+
+## Team and acknowledgements
+
+김하경 · 손지훈 · 이주환 — Sungkyunkwan University, Intelligent Vision.
+
+We use [DiffMOT](https://github.com/Kroery/DiffMOT/tree/eada72e74e54c153b30674d277b97882edc568b8) for D2MP, History_motion_embedding and HMINet, [ByteTrack](https://github.com/ifzhang/ByteTrack) for the Kalman formulation and [SportsMOT](https://github.com/MCG-NJU/SportsMOT) for the trajectories. ChatGPT assisted with debugging, repository organization, evaluation utilities and documentation.

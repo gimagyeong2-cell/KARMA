@@ -1,0 +1,50 @@
+% 필요한 패키지: graphicx, booktabs, cleveref (CVPR 양식에 이미 들어 있음)
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig1_occlusion_length.pdf}
+  \caption{\textbf{Position prediction under increasing occlusion length} on the SportsMOT validation set (45 clips). (a) Center error and (b) IoU; lines are means over 3 seeds. Gray lines use no learning. (c) Reduction of the mean center error relative to DiffMOT. (d) Center error minus that of KARMA on an enlarged axis; bands are $\pm$1 standard deviation of the per-seed differences, and DiffMOT leaves the axis at large $g$. KARMA reduces the center error by 10.2\% on average and by 13.6\% at $g=16$, while DiffMOT is slightly better for $g\le 2$.}
+  \label{fig:occlusion}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig2_ablation.pdf}
+  \caption{\textbf{Ablation.} Mean center error on the validation set. Markers are individual seeds; bars show the mean and $\pm$1 standard deviation (3 seeds). (b) enlarges our three variants. Errors are averaged over $g=1$--$16$. The axes do not start at zero. KARMA outperforms the variant without an anchor in all 3 seeds; its difference to the constant-velocity (CV) anchor is not conclusive (2 of 3 seeds).}
+  \label{fig:ablation}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig3_training_stability.pdf}
+  \caption{\textbf{Training stability.} Center error on held-out training games, evaluated every 10 epochs. (a) Geometric means over 3 seeds; thin lines are the individual DiffMOT seeds. (b) Means of our variants on an enlarged linear axis. The error rises again with longer training, so we select an epoch on the held-out games. (c--e) Enlarged view around the selected epochs: thin lines are seeds, the thicker line is the mean. Axes in (b--e) do not start at zero and values above them are cut off. Stars mark the epoch selected for each seed (listed for seeds 0, 1, 2); their errors are KARMA: 22.74, 22.72, 22.91; CV anchor: 22.88, 22.91, 22.96; no anchor: 23.04, 22.94, 22.96; DiffMOT: 25.33, 25.87, 26.48 px. These are selection scores, not the validation results in \cref{tab:results}.}
+  \label{fig:training}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig4_qualitative.pdf}
+  \caption{\textbf{Qualitative examples} (seed 0) of 16-frame predictions. To avoid cherry-picking, we take validation windows in which the player moves more than 100 px within 16 frames, keep every 10th window, rank them by the error of KARMA, and show the 5th, 50th, and 95th percentiles. Mean center errors of KARMA / DiffMOT are 7.8 / 18.8, 28.5 / 20.9, 87.8 / 96.7 px. In (b), DiffMOT and the Kalman + OU anchor alone are closer to the ground truth than KARMA; in (c), the image position changes abruptly after near standstill, through player or camera motion, and all methods miss it. Markers at the line ends are predictions at $g=16$, to be compared with the star. All panels share one scale for $x$ and $y$. Numbers give the center error at $g=16$ and its mean over the 16 frames (best in bold).}
+  \label{fig:qualitative}
+\end{figure*}
+
+\begin{table}[t]
+  \caption{\textbf{Results on the SportsMOT validation set.} Mean $\pm$ standard deviation over 3 seeds. Errors are center distances in pixels, averaged over $g=1$--$16$ unless stated. Best mean in bold; KARMA and the CV anchor are not conclusively different.}
+  \label{tab:results}
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Method & Error $\downarrow$ & $g{=}1$ $\downarrow$ & $g{=}16$ $\downarrow$ & IoU $\uparrow$ \\
+    \midrule
+    Last position & 41.33 & 5.59 & 74.12 & 0.374 \\
+    Kalman + CV & 30.24 & 4.66 & 59.61 & 0.457 \\
+    Kalman + OU & 28.80 & 4.64 & 55.10 & 0.465 \\
+    \midrule
+    DiffMOT & 25.53 {\scriptsize$\pm$0.66} & \textbf{3.01 {\scriptsize$\pm$0.05}} & 52.42 {\scriptsize$\pm$1.11} & 0.497 {\scriptsize$\pm$0.004} \\
+    Ours w/o anchor & 23.50 {\scriptsize$\pm$0.08} & 3.05 {\scriptsize$\pm$0.03} & 46.64 {\scriptsize$\pm$0.36} & 0.529 {\scriptsize$\pm$0.000} \\
+    Ours w/ CV anchor & 22.98 {\scriptsize$\pm$0.11} & 3.26 {\scriptsize$\pm$0.02} & 45.49 {\scriptsize$\pm$0.37} & 0.536 {\scriptsize$\pm$0.001} \\
+    KARMA (ours) & \textbf{22.92 {\scriptsize$\pm$0.06}} & 3.17 {\scriptsize$\pm$0.10} & \textbf{45.30 {\scriptsize$\pm$0.04}} & \textbf{0.537 {\scriptsize$\pm$0.001}} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}

@@ -28,30 +28,43 @@ The final presentation reports the following results across three random seeds.
 
 KARMA reduced mean error by **10.2%** relative to DiffMOT and by **13.6%** at 16 frames. The OU and constant-velocity variants differed by only 0.06 px on average. The full improvement includes changes to training and prediction as well as the anchor. The experiment does not establish improved ID retention in a live tracker.
 
-## Check the reported averages
+![Error by horizon](figures/fig1_occlusion_length.png)
 
-With repository access and Python 3.8+ installed, run the following commands.
+## Verify the results without a GPU
 
 ```bash
 git clone https://github.com/gimagyeong2-cell/KARMA.git
 cd KARMA
-python3 scripts/check_summary.py
+python3 scripts/verify_results.py
 ```
 
-The script compares the rounded means in [sportsmot.csv](benchmarks/sportsmot.csv). It uses only the Python standard library. The CSV contains aggregate results only, so the script cannot verify the 16-frame result or rerun inference.
+This standard-library check reads all twelve held-out evaluation files and checks the selected epochs against the training histories. Expected mean errors are 25.53 px for DiffMOT and 22.92 px for KARMA. At 16 frames these become 52.42 and 45.30 px. At one frame DiffMOT has the lower error (3.01 vs 3.17 px).
 
-## Reproduction status
+[Full table including untrained anchors](results_final/results.csv) · [Configuration](results_final/cfg.json) · [Training log](logs/final_v2.log) · [Report figures and LaTeX](figures/)
 
-Full training and evaluation instructions are pending integration of the team's experiment files. Before submission, include the following items.
+## Run the experiment
 
-- [ ] Source or cleaned notebooks identifying changes to [upstream DiffMOT](https://github.com/ShuCvlab/DiffMOT), with original notices preserved.
-- [ ] Pinned environment, training configuration, seeds and split manifests.
-- [ ] Authorized dataset and checkpoint access instructions, plus a held-out example.
-- [ ] Tested commands for preprocessing, training and evaluation with expected output.
-- [ ] Per-seed and per-horizon metrics to regenerate the report figures.
+The team implementation is [karma_final.py](karma_final.py). It imports D2MP, History_motion_embedding and HMINet from [DiffMOT](https://github.com/Kroery/DiffMOT/tree/eada72e74e54c153b30674d277b97882edc568b8). The team code fits the OU parameters, constructs anchors, trains normalized residuals with a gap-weighted GIoU term and evaluates the four variants. See the [design notes](docs/설계설명서_KARMA.pdf).
 
-## Team notes
+Use Linux with a CUDA-enabled PyTorch environment. The requirements list direct dependencies, not a frozen environment. Install Nanum fonts for Korean plots. Obtain the [prepared SportsMOT archive](https://drive.google.com/file/d/1IaBGWzX_ForiXNqPBpUEg8QgTVO2imzX/view?usp=drivesdk) with authorized access. Keep the data private. Place KARMA_colab_data.zip at the repository root. Run from a fresh working directory because the program resumes existing runs and reuses cached validation files.
 
-[Initial experiment plan](docs/experiment-plan.md) · [Collaboration workflow](docs/workflow.md)
+```bash
+python3 -m pip install -r requirements.txt
+mkdir run
+cp karma_final.py run/
+cd run
+git clone https://github.com/Kroery/DiffMOT.git
+git -C DiffMOT checkout eada72e74e54c153b30674d277b97882edc568b8
+unzip ../KARMA_colab_data.zip -d karma_data
+python3 karma_final.py --quick
+python3 karma_final.py
+```
 
-The initial plan includes tracking experiments beyond the final motion prediction study. Keep raw videos, embeddings, model weights and credentials out of Git.
+Quick mode checks the pipeline on reduced settings. The full run trains 500 epochs per model with seeds 0, 1 and 2. It writes results under run/results_final. The [trained weights archive](https://drive.google.com/file/d/1bwqKb1kM-eWVjQExVAnWONoomUABjtUn/view?usp=drivesdk) is stored separately. Drive access is independent of GitHub permissions.
+
+## Additional materials
+
+- [Final notebook](notebooks/KARMA_Final.ipynb) assumes a RunPod-style /workspace directory. [Baseline notebook](notebooks/DiffMOT_Baseline.ipynb) uses Colab. Saved outputs and runtime metadata have been stripped.
+- [Detection gap analysis](analysis/gap_analysis/) covers the original tracker. Its ID statistics do not measure KARMA.
+- To regenerate figures, place the [results ZIP](https://drive.google.com/file/d/1RalO6xSS6weQPpgqHlFHwTF8uR8-x-tu/view?usp=drivesdk) beside [make_figures.py](scripts/make_figures.py) and [examples.json](scripts/examples.json), then run `python3 make_figures.py KARMA_results_final.zip` there.
+- [Earlier experiment plan](docs/experiment-plan.md) · [Collaboration workflow](docs/workflow.md) · [Original notes](docs/notes.txt)

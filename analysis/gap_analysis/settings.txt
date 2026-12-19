@@ -1,0 +1,2 @@
+SportsMOT val | YOLOX-X | IoU >= 0.5 | score cutoff=None | visibility < 0.5
+Continuous GT only. Immediate boundaries. same/(same+changed). Unknown excluded. IDs scoped to sequence. Raw detections before tracker filtering.

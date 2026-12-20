@@ -179,4 +179,4 @@ Compare each trajectory endpoint with the target star. The middle panel shows an
 
 김하경 · 손지훈 · 이주환 — Sungkyunkwan University, Intelligent Vision.
 
-We use [DiffMOT](https://github.com/Kroery/DiffMOT/tree/eada72e74e54c153b30674d277b97882edc568b8) for D2MP, History_motion_embedding and HMINet, [ByteTrack](https://github.com/ifzhang/ByteTrack) for the Kalman formulation and [SportsMOT](https://github.com/MCG-NJU/SportsMOT) for the trajectories. ChatGPT assisted with debugging, repository organization, evaluation utilities and documentation.
+We use [DiffMOT](https://github.com/Kroery/DiffMOT/tree/eada72e74e54c153b30674d277b97882edc568b8) for D2MP, History_motion_embedding and HMINet, [ByteTrack](https://github.com/ifzhang/ByteTrack) for the Kalman formulation and [SportsMOT](https://github.com/MCG-NJU/SportsMOT) for the trajectories. ChatGPT and Claude assisted with coding, debugging, repository organization, evaluation utilities and documentation.

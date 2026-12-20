@@ -12,8 +12,8 @@ We simulated missing observations by masking ground-truth tracks from [SportsMOT
 | Split | Source | Samples |
 | --- | --- | ---: |
 | Training | 8 games | 208,387 |
-| Checkpoint selection | 3 other games | 46,587 |
-| Held-out evaluation | 45 official validation videos | 289,285 |
+| Model selection | 3 other games | 46,587 |
+| Official validation | 45 official validation videos | 289,285 |
 
 ## Reported results
 
@@ -72,29 +72,80 @@ MPLBACKEND=Agg python3 scripts/make_figures.py /tmp/karma-plots.zip
 
 The synthetic test checks three untrained predictors on a stationary player. Plotting writes four figures and a LaTeX file beside the script. Font substitution may affect layout.
 
-## Held-out data
+## SportsMOT data preparation
 
-Use the official [SportsMOT](https://github.com/MCG-NJU/SportsMOT) annotations under their terms or obtain the prepared archive from the team through the course submission. Data and model files are distributed separately. For evaluation alone, place the official validation annotations under `karma_data/gt/val/<sequence>/gt/gt.txt`. Training also needs the corresponding train directory.
+Run the commands below from the repository root on Linux. If you have not cloned the project yet, run `git clone https://github.com/gimagyeong2-cell/KARMA.git && cd KARMA`.
 
-From the repository root, if using the course archive, run `unzip KARMA_colab_data.zip -d karma_data`. One held-out file is `karma_data/gt/val/v_00HRwkvvjtQ_c001/gt/gt.txt`. The program masks future observations in continuous tracks and scores only valid targets. It averages the 16 horizon means equally.
+1. Review the [official SportsMOT instructions and distribution terms](https://github.com/MCG-NJU/SportsMOT#terms). This repository does not redistribute SportsMOT videos or annotations.
+2. Open the [official MCG-NJU download directory](https://huggingface.co/datasets/MCG-NJU/SportsMOT/tree/main/dataset). Download [val.tar](https://huggingface.co/datasets/MCG-NJU/SportsMOT/resolve/main/dataset/val.tar) for evaluation. Add [train.tar](https://huggingface.co/datasets/MCG-NJU/SportsMOT/resolve/main/dataset/train.tar) for training. You do not need `test.tar`.
+3. Save the archives in `~/Downloads` or edit the path below. The downloads include images, but KARMA only reads bounding box annotations. This command copies only `gt/gt.txt` files into the expected layout, skipping existing identical files and stopping on conflicting files.
+
+```bash
+python3 - <<'PY'
+from pathlib import Path, PurePosixPath
+import shutil
+import tarfile
+
+source = Path.home() / "Downloads"
+for split in ("val", "train"):
+    archive = source / (split + ".tar")
+    if split == "train" and not archive.exists():
+        continue
+    root = Path("karma_data/gt") / split
+    sequences = set()
+    with tarfile.open(archive, "r|*") as tar:
+        for member in tar:
+            parts = PurePosixPath(member.name).parts
+            if not member.isfile() or len(parts) < 3 or parts[-2:] != ("gt", "gt.txt"):
+                continue
+            seq = parts[-3]
+            if not seq.startswith("v_"):
+                continue
+            dest = root / seq / "gt" / "gt.txt"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with tar.extractfile(member) as src:
+                if dest.exists():
+                    if dest.read_bytes() != src.read():
+                        raise SystemExit(f"Different file already exists: {dest}")
+                else:
+                    with dest.open("xb") as out:
+                        shutil.copyfileobj(src, out)
+            sequences.add(seq)
+    print(split, len(sequences), "sequences in", root)
+    if len(sequences) != 45:
+        raise SystemExit(f"Expected 45 raw {split} sequences. Check the archive.")
+PY
+```
+
+The example below uses `karma_data/gt/val/v_00HRwkvvjtQ_c001/gt/gt.txt`. Training reads `karma_data/gt/train/<sequence>/gt/gt.txt`. Keep the official split names. The training procedure excludes five clips with duplicate frames. The three training games used for model selection are separate from the official validation split. An earlier model version was evaluated on validation before the design was finalized.
 
 ### CPU baseline without weights
 
+After preparing validation annotations, run the first evaluation for one sequence or the second for all 45. Neither command runs the learned residual network.
+
 ```bash
+python3 -m pip install -r requirements-cpu.txt
 python3 evaluate.py --anchor-only --model ou --sequence v_00HRwkvvjtQ_c001
 python3 evaluate.py --anchor-only --model ou
 ```
 
 Expected mean center errors are 23.948 px for the example and 28.803 px across 289,285 validation samples. These are uncorrected Kalman–OU predictions.
 
-### Evaluate trained models without retraining
+### GPU setup for training or checkpoint evaluation
 
-Use a separate Linux environment with CUDA-enabled PyTorch. Install the dependencies and the exact upstream revision used in the experiment. Unpack the trusted course checkpoint archive under checkpoints, preserving the results_final directory.
+Use a separate Linux environment with CUDA-enabled PyTorch. Install the dependencies and the exact upstream revision used in the experiment.
 
 ```bash
 python3 -m pip install -r requirements.txt
 git clone https://github.com/Kroery/DiffMOT.git DiffMOT
 git -C DiffMOT checkout eada72e74e54c153b30674d277b97882edc568b8
+```
+
+### Evaluate trained KARMA
+
+Weights are not included in this repository. If you already have the trusted checkpoint archive, extract it as shown below. Otherwise follow Training first, then return to the repository root and replace `checkpoints/results_final` with `run/results_final` in the evaluation commands. The first command after extraction evaluates one sequence and the second evaluates the full validation split.
+
+```bash
 unzip KARMA_results_final_models.zip 'results_final/*/best.pt' -d checkpoints
 python3 evaluate.py --model ou --seed 0 --checkpoint checkpoints/results_final/seed0/ou/best.pt --sequence v_00HRwkvvjtQ_c001
 python3 evaluate.py --model ou --seed 0 --checkpoint checkpoints/results_final/seed0/ou/best.pt
@@ -120,7 +171,7 @@ Quick mode checks the pipeline. Full training uses 500 epochs, batch size 2048, 
 
 ## Qualitative examples
 
-![Held-out trajectory forecasts](figures/fig4_qualitative.png)
+![Validation trajectory forecasts](figures/fig4_qualitative.png)
 
 Compare each trajectory endpoint with the target star. The middle panel shows an example where DiffMOT is closer. The last panel illustrates a large error across methods.
 

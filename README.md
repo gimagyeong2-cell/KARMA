@@ -3,6 +3,8 @@
 **Kalman-Anchored Residual Masked Adaptation**  
 Occlusion-aware motion prediction for sports multi-object tracking
 
+[Paper (PDF)](docs/KARMA_report.pdf)
+
 Given six observed bounding boxes for one player, KARMA predicts the box 1–16 frames ahead. A Kalman filter estimates position and velocity. An Ornstein–Uhlenbeck (OU) model discounts the influence of that velocity over time. A modified DiffMOT network learns a correction to the resulting forecast.
 
 ## Evaluation
